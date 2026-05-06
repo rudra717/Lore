@@ -1,0 +1,58 @@
+name: ci
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: lore
+          POSTGRES_PASSWORD: lore
+          POSTGRES_DB: lore_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lore"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgresql+psycopg://lore:lore@localhost:5432/lore_test
+      REDIS_URL: redis://localhost:6379/0
+      OPENAI_API_KEY: test
+      ANTHROPIC_API_KEY: test
+      ELEVENLABS_API_KEY: test
+      CLOUDFLARE_R2_BUCKET: test
+      CLOUDFLARE_R2_ENDPOINT: http://localhost:9000
+      CLOUDFLARE_R2_ACCESS_KEY_ID: test
+      CLOUDFLARE_R2_SECRET_ACCESS_KEY: test
+      CLOUDFLARE_R2_PUBLIC_URL: http://localhost:9000
+      JWT_SECRET: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pgvector in test postgres
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          PGPASSWORD=lore psql -h localhost -U lore -d lore_test -c "CREATE EXTENSION IF NOT EXISTS vector"
+      - uses: astral-sh/setup-uv@v3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --all-extras
+        working-directory: packages/shared
+      - run: uv sync --all-extras
+        working-directory: apps/api
+      - run: uv sync --all-extras
+        working-directory: apps/worker
+      - run: uv run ruff check .
+      - run: cd packages/shared && uv run pytest -v
+      - run: cd apps/api && uv run pytest -v
+      - run: cd apps/worker && uv run pytest -v
