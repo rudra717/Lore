@@ -53,7 +53,7 @@ function pickMessage(p: Props): Message | null {
     };
   }
   if (p.ingest === "ready" && p.count === 0) {
-    return { dot: "bg-ember-400", text: "No notable places found within 3 km." };
+    return { dot: "bg-ember-400", text: "No notable places found within 6 km yet." };
   }
   if (p.ingest === "ready" && p.fallbackUsed) {
     return {

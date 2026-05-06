@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 
 import type { Place } from "./api/client";
+import { DocsPage } from "./components/DocsPage";
 import { Landing } from "./components/Landing";
 import { MapHome } from "./components/MapHome";
 import { NearbyList } from "./components/NearbyList";
@@ -13,7 +14,7 @@ import { useNearby } from "./hooks/useNearby";
 
 const ROME = { lat: 41.9009, lng: 12.4833 };
 
-type View = "landing" | "map";
+type View = "landing" | "map" | "docs";
 
 export default function App() {
   const [view, setView] = useState<View>("landing");
@@ -34,7 +35,7 @@ export default function App() {
   const { places, loading, error, ingestStatus } = useNearby(
     ready ? center.lat : null,
     ready ? center.lng : null,
-    16,
+    28,
   );
 
   return (
@@ -49,7 +50,18 @@ export default function App() {
             exit={{ opacity: 0, scale: 1.02 }}
             transition={{ duration: 0.5 }}
           >
-            <Landing onEnter={() => setView("map")} />
+            <Landing onEnter={() => setView("map")} onDocs={() => setView("docs")} />
+          </motion.div>
+        ) : view === "docs" ? (
+          <motion.div
+            key="docs"
+            className="absolute inset-0"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.35 }}
+          >
+            <DocsPage onBack={() => setView("landing")} />
           </motion.div>
         ) : (
           <motion.div
@@ -66,15 +78,20 @@ export default function App() {
               center={center}
               onSelect={setActive}
             />
-            <Topbar onPick={setActive} center={center} />
-            {places.length > 0 && (
-              <NearbyList
-                places={places}
-                activeId={active?.id ?? null}
-                center={center}
-                onSelect={setActive}
-              />
-            )}
+            <Topbar
+              onPick={setActive}
+              center={center}
+              onBack={() => {
+                setActive(null);
+                setView("landing");
+              }}
+            />
+            <NearbyList
+              places={places}
+              activeId={active?.id ?? null}
+              center={center}
+              onSelect={setActive}
+            />
             <StatusBanner
               geo={geo}
               ingest={ingestStatus}

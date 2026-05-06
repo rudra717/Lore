@@ -33,7 +33,7 @@ def _to_out(p: Place) -> PlaceOut:
 async def get_nearby(
     lat: float = Query(..., ge=-90, le=90),
     lng: float = Query(..., ge=-180, le=180),
-    k: int = Query(5, ge=0, le=20),
+    k: int = Query(5, ge=0, le=50),
     session: AsyncSession = Depends(get_session),
 ) -> NearbyResponse:
     places = await nearby_places_cached(session, lat=lat, lng=lng, k=k)

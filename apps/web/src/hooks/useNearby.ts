@@ -42,7 +42,7 @@ export function useNearby(lat: number | null, lng: number | null, k = 12) {
           setLoading(false);
           return;
         }
-        const ingest = await api.ingest(lat, lng, 3000);
+        const ingest = await api.ingest(lat, lng, 6000);
         if (cancelled) return;
         if (ingest.status === "ready") {
           await refresh();

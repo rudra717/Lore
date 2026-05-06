@@ -22,4 +22,4 @@ class PlaceOut(BaseModel):
 class NearbyResponse(BaseModel):
     places: list[PlaceOut]
     center_cell_r9: int
-    k: int = Field(ge=0, le=20)
+    k: int = Field(ge=0, le=50)

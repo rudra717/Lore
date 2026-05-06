@@ -11,25 +11,43 @@ type Props = {
 };
 
 const VISIBLE = 12;
+const SPOTLIGHT = 3;
+type Mode = "closest" | "top";
 
 export function NearbyList({ places, activeId, center, onSelect }: Props) {
   const [expanded, setExpanded] = useState(true);
+  const [mode, setMode] = useState<Mode>("closest");
 
-  const ranked = useMemo(() => {
-    const withDist = places.map((p) => ({
-      place: p,
-      meters: haversine(center.lat, center.lng, p.lat, p.lng),
+  const rankedByDistance = useMemo(() => {
+    const withDist = places.map((place) => ({
+      place,
+      meters: haversine(center.lat, center.lng, place.lat, place.lng),
     }));
     withDist.sort((a, b) => a.meters - b.meters);
     return withDist;
   }, [places, center.lat, center.lng]);
+
+  const rankedTop = useMemo(() => {
+    const scored = places.map((place) => {
+      const meters = haversine(center.lat, center.lng, place.lat, place.lng);
+      return {
+        place,
+        meters,
+        score: place.importance - meters / 120,
+      };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored;
+  }, [places, center.lat, center.lng]);
+
+  const ranked = mode === "closest" ? rankedByDistance : rankedTop;
 
   return (
     <motion.aside
       initial={{ x: -32, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="absolute left-4 top-20 z-20 w-[320px] max-w-[88vw] glass-strong rounded-2xl overflow-hidden border border-white/10"
+      className="absolute left-4 top-24 z-20 w-[340px] max-w-[90vw] glass-strong rounded-2xl overflow-hidden border border-white/10"
     >
       <button
         onClick={() => setExpanded((v) => !v)}
@@ -37,7 +55,7 @@ export function NearbyList({ places, activeId, center, onSelect }: Props) {
       >
         <div className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-ember-400 animate-pulse" />
-          <span className="text-[11px] uppercase tracking-[0.22em] text-white/55">Nearby</span>
+          <span className="text-[11px] uppercase tracking-[0.22em] text-white/55">For You</span>
           <span className="text-xs text-white/85 tabular-nums">{places.length}</span>
         </div>
         <motion.span
@@ -56,8 +74,58 @@ export function NearbyList({ places, activeId, center, onSelect }: Props) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="max-h-[60vh] overflow-y-auto custom-scroll border-t border-white/8"
+            className="max-h-[65vh] overflow-y-auto custom-scroll border-t border-white/8"
           >
+            {ranked.length > 0 && (
+              <li className="px-4 pt-3 pb-2 border-b border-white/6">
+                <div className="flex items-center gap-2 mb-2">
+                  <button
+                    onClick={() => setMode("closest")}
+                    className={`px-2.5 py-1 rounded-full text-[11px] transition-colors ${
+                      mode === "closest"
+                        ? "bg-lore-violet/25 text-white"
+                        : "bg-white/7 text-white/65 hover:bg-white/12"
+                    }`}
+                  >
+                    Closest
+                  </button>
+                  <button
+                    onClick={() => setMode("top")}
+                    className={`px-2.5 py-1 rounded-full text-[11px] transition-colors ${
+                      mode === "top"
+                        ? "bg-ember-500/25 text-white"
+                        : "bg-white/7 text-white/65 hover:bg-white/12"
+                    }`}
+                  >
+                    Top picks
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {ranked.slice(0, SPOTLIGHT).map(({ place, meters }, i) => (
+                    <button
+                      key={`spot-${place.id}`}
+                      onClick={() => onSelect(place)}
+                      className="w-full text-left px-3 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/8 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12.5px] text-white/90 truncate">{place.name}</span>
+                        <span className="text-[10.5px] text-white/45 tabular-nums">
+                          {formatDistance(meters)}
+                        </span>
+                      </div>
+                      <p className="text-[10.5px] text-white/45 mt-0.5">
+                        {mode === "closest"
+                          ? i === 0
+                            ? "Closest right now"
+                            : "Quick stop nearby"
+                          : `High-interest pick · score ${place.importance}`}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </li>
+            )}
+
             {ranked.slice(0, VISIBLE).map(({ place, meters }, i) => {
               const isActive = place.id === activeId;
               return (
@@ -78,11 +146,9 @@ export function NearbyList({ places, activeId, center, onSelect }: Props) {
                       {i + 1}
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[13.5px] text-white/90 truncate">
-                        {place.name}
-                      </span>
+                      <span className="block text-[13.5px] text-white/90 truncate">{place.name}</span>
                       <span className="block text-[11px] text-white/45 tabular-nums">
-                        {formatDistance(meters)} away
+                        {formatDistance(meters)} away · relevance {place.importance}
                       </span>
                     </span>
                     <span className="shrink-0 text-white/30 text-[12px] mt-1">›</span>

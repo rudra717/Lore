@@ -6,9 +6,10 @@ import { api, type Place } from "../api/client";
 type Props = {
   onPick: (p: Place) => void;
   center: { lat: number; lng: number };
+  onBack: () => void;
 };
 
-export function Topbar({ onPick, center }: Props) {
+export function Topbar({ onPick, center, onBack }: Props) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Place[]>([]);
   const [open, setOpen] = useState(false);
@@ -29,7 +30,17 @@ export function Topbar({ onPick, center }: Props) {
 
   return (
     <div className="absolute top-0 left-0 right-0 z-20 p-4 flex items-center gap-3">
-      <div className="flex items-center gap-2 px-3 py-2 rounded-full glass">
+      <motion.button
+        whileHover={{ y: -1 }}
+        whileTap={{ scale: 0.98 }}
+        onClick={onBack}
+        className="px-3.5 py-2 rounded-full glass text-sm text-white/85 hover:bg-white/[0.08] flex items-center gap-2"
+      >
+        <span className="text-white/70">←</span>
+        <span className="hidden sm:inline">Back</span>
+      </motion.button>
+
+      <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-full glass">
         <span className="w-2 h-2 rounded-full bg-ember-400 animate-pulse" />
         <span className="display text-base">Lore</span>
       </div>

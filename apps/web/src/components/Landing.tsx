@@ -4,9 +4,10 @@ import { HeroScene } from "../scenes/HeroScene";
 
 type Props = {
   onEnter: () => void;
+  onDocs: () => void;
 };
 
-export function Landing({ onEnter }: Props) {
+export function Landing({ onEnter, onDocs }: Props) {
   return (
     <div className="relative h-full w-full overflow-hidden">
       <div className="absolute inset-0">
@@ -52,23 +53,12 @@ export function Landing({ onEnter }: Props) {
               >
                 Open the map →
               </motion.button>
-              <a
-                href="https://github.com/"
-                target="_blank"
-                rel="noreferrer"
+              <button
+                onClick={onDocs}
                 className="px-5 py-3 rounded-full glass text-sm text-white/80 hover:bg-white/[0.07]"
               >
                 Read the docs
-              </a>
-            </div>
-          </Item>
-          <Item>
-            <div className="mt-12 flex items-center justify-center gap-6 text-[11px] uppercase tracking-[0.22em] text-white/40">
-              <span>FastAPI · Celery</span>
-              <span className="w-1 h-1 rounded-full bg-white/20" />
-              <span>Postgres · pgvector · H3</span>
-              <span className="w-1 h-1 rounded-full bg-white/20" />
-              <span>Claude · ElevenLabs</span>
+              </button>
             </div>
           </Item>
         </motion.div>
