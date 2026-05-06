@@ -42,7 +42,7 @@ export function useNearby(lat: number | null, lng: number | null, k = 12) {
           setLoading(false);
           return;
         }
-        const ingest = await api.ingest(lat, lng, 6000);
+        const ingest = await api.ingest(lat, lng, 20000);
         if (cancelled) return;
         if (ingest.status === "ready") {
           await refresh();
@@ -63,7 +63,7 @@ export function useNearby(lat: number | null, lng: number | null, k = 12) {
             } else if (polls >= MAX_POLLS) {
               stopPolling();
               setIngestStatus("error");
-              setError("ingestion timed out — try a more populated area");
+              setError("ingestion timed out — try a nearby city or demo mode");
               setLoading(false);
             }
           } catch (e) {

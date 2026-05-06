@@ -10,9 +10,10 @@ type Props = {
   activeId: string | null;
   center: { lat: number; lng: number };
   onSelect: (place: Place) => void;
+  fitToPlacesSignal?: number;
 };
 
-export function MapHome({ places, activeId, center, onSelect }: Props) {
+export function MapHome({ places, activeId, center, onSelect, fitToPlacesSignal = 0 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<Record<string, mapboxgl.Marker>>({});
@@ -21,20 +22,26 @@ export function MapHome({ places, activeId, center, onSelect }: Props) {
     if (!containerRef.current || mapRef.current) return;
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: "mapbox://styles/mapbox/navigation-night-v1",
       center: [center.lng, center.lat],
-      zoom: 14,
-      pitch: 55,
-      bearing: -18,
-      antialias: true,
+      zoom: 14.4,
+      pitch: 60,
+      bearing: -22,
+      antialias: false,
     });
     map.on("load", () => {
       map.setFog({
-        color: "rgb(10,12,20)",
-        "high-color": "rgb(20,8,40)",
-        "horizon-blend": 0.05,
-        "space-color": "rgb(5,6,10)",
-        "star-intensity": 0.6,
+        color: "rgb(10,16,34)",
+        "high-color": "rgb(70,45,130)",
+        "horizon-blend": 0.12,
+        "space-color": "rgb(7,8,16)",
+        "star-intensity": 0.22,
+      });
+      map.setLight({
+        anchor: "viewport",
+        color: "#8fd2ff",
+        intensity: 0.42,
+        position: [1.25, 210, 38],
       });
       const layers = map.getStyle().layers ?? [];
       const labelLayerId = layers.find(
@@ -50,10 +57,20 @@ export function MapHome({ places, activeId, center, onSelect }: Props) {
             type: "fill-extrusion",
             minzoom: 13,
             paint: {
-              "fill-extrusion-color": "#1a1e2a",
+              "fill-extrusion-color": [
+                "interpolate",
+                ["linear"],
+                ["coalesce", ["get", "height"], 0],
+                0,
+                "#1a2140",
+                70,
+                "#5845b8",
+                180,
+                "#ff9f70",
+              ],
               "fill-extrusion-height": ["get", "height"],
               "fill-extrusion-base": ["get", "min_height"],
-              "fill-extrusion-opacity": 0.85,
+              "fill-extrusion-opacity": 0.9,
             },
           },
           labelLayerId,
@@ -72,8 +89,16 @@ export function MapHome({ places, activeId, center, onSelect }: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.flyTo({ center: [center.lng, center.lat], zoom: 14, duration: 900 });
+    map.flyTo({ center: [center.lng, center.lat], zoom: 14.4, duration: 900 });
   }, [center.lat, center.lng]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || fitToPlacesSignal === 0 || places.length < 2) return;
+    const bounds = new mapboxgl.LngLatBounds();
+    for (const p of places) bounds.extend([p.lng, p.lat]);
+    map.fitBounds(bounds, { padding: 110, duration: 900, maxZoom: 15 });
+  }, [fitToPlacesSignal, places]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -87,6 +112,7 @@ export function MapHome({ places, activeId, center, onSelect }: Props) {
         el.className = "lore-marker";
         el.innerHTML = `
           <span class="lore-marker__halo"></span>
+          <span class="lore-marker__pulse"></span>
           <span class="lore-marker__dot"></span>
           <span class="lore-marker__label">${escapeHtml(place.name)}</span>
         `;
@@ -110,6 +136,9 @@ export function MapHome({ places, activeId, center, onSelect }: Props) {
   return (
     <>
       <div ref={containerRef} className="absolute inset-0" />
+      <div className="lore-map-ambient" />
+      <div className="lore-map-ambient lore-map-ambient--alt" />
+      <div className="lore-map-vignette" />
       <style>{markerCss}</style>
     </>
   );
@@ -136,19 +165,29 @@ const markerCss = `
 }
 .lore-marker__halo {
   position: absolute;
-  inset: -8px;
+  inset: -10px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255,179,122,0.45) 0%, rgba(124,92,255,0.0) 70%);
-  opacity: 0.6;
-  filter: blur(4px);
+  background: radial-gradient(circle, rgba(255,164,113,0.7) 0%, rgba(124,92,255,0) 70%);
+  opacity: 0.8;
+  filter: blur(5px);
   transition: opacity 250ms ease, transform 250ms ease;
 }
-.lore-marker__dot {
-  width: 12px;
-  height: 12px;
+.lore-marker__pulse {
+  position: absolute;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #ffb37a 0%, #7c5cff 100%);
-  box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 8px 24px rgba(124,92,255,0.45);
+  border: 1px solid rgba(121, 236, 255, 0.65);
+  transform-origin: center;
+  animation: none;
+  opacity: 0;
+}
+.lore-marker__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #ff9f70 0%, #7f67ff 56%, #6cefff 100%);
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.88), 0 10px 28px rgba(111,95,255,0.6);
   transition: transform 200ms cubic-bezier(.2,.8,.2,1);
 }
 .lore-marker__label {
@@ -170,10 +209,41 @@ const markerCss = `
 }
 .lore-marker:hover .lore-marker__dot,
 .lore-marker.is-active .lore-marker__dot {
-  transform: scale(1.35);
+  transform: scale(1.4);
 }
 .lore-marker.is-active .lore-marker__halo {
   opacity: 1;
-  transform: scale(1.4);
+  transform: scale(1.5);
+}
+.lore-marker.is-active .lore-marker__pulse {
+  animation: loreMarkerPulse 1.8s ease-out infinite;
+  opacity: 1;
+}
+
+.lore-map-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 42% at 20% 15%, rgba(94, 208, 255, 0.15), transparent 72%),
+    radial-gradient(45% 42% at 80% 25%, rgba(176, 95, 255, 0.16), transparent 74%),
+    radial-gradient(55% 50% at 50% 110%, rgba(255, 144, 102, 0.14), transparent 76%);
+  mix-blend-mode: screen;
+}
+.lore-map-ambient--alt {
+  opacity: 0.35;
+  filter: blur(22px);
+}
+.lore-map-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(3, 5, 10, 0.55) 100%);
+}
+
+@keyframes loreMarkerPulse {
+  0% { transform: scale(0.9); opacity: 0.9; }
+  70% { transform: scale(2.2); opacity: 0; }
+  100% { transform: scale(2.2); opacity: 0; }
 }
 `;

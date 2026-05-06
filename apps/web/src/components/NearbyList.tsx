@@ -8,14 +8,24 @@ type Props = {
   activeId: string | null;
   center: { lat: number; lng: number };
   onSelect: (p: Place) => void;
+  onShowAllOnMap?: () => void;
+  onUseDemo?: () => void;
 };
 
 const VISIBLE = 12;
 const SPOTLIGHT = 3;
 type Mode = "closest" | "top";
 
-export function NearbyList({ places, activeId, center, onSelect }: Props) {
+export function NearbyList({
+  places,
+  activeId,
+  center,
+  onSelect,
+  onShowAllOnMap,
+  onUseDemo,
+}: Props) {
   const [expanded, setExpanded] = useState(true);
+  const [showAll, setShowAll] = useState(false);
   const [mode, setMode] = useState<Mode>("closest");
 
   const rankedByDistance = useMemo(() => {
@@ -76,6 +86,23 @@ export function NearbyList({ places, activeId, center, onSelect }: Props) {
             transition={{ duration: 0.25 }}
             className="max-h-[65vh] overflow-y-auto custom-scroll border-t border-white/8"
           >
+            {ranked.length === 0 && (
+              <li className="px-4 py-4 border-b border-white/6">
+                <p className="text-sm text-white/80">No places loaded yet for this area.</p>
+                <p className="text-xs text-white/50 mt-1 leading-relaxed">
+                  Lore may still be ingesting nearby sources. Try search, move a bit, or open a
+                  demo city.
+                </p>
+                {onUseDemo && (
+                  <button
+                    onClick={onUseDemo}
+                    className="mt-3 px-3 py-1.5 rounded-full text-xs bg-lore-violet/25 text-white hover:bg-lore-violet/35"
+                  >
+                    Open demo recommendations
+                  </button>
+                )}
+              </li>
+            )}
             {ranked.length > 0 && (
               <li className="px-4 pt-3 pb-2 border-b border-white/6">
                 <div className="flex items-center gap-2 mb-2">
@@ -126,7 +153,7 @@ export function NearbyList({ places, activeId, center, onSelect }: Props) {
               </li>
             )}
 
-            {ranked.slice(0, VISIBLE).map(({ place, meters }, i) => {
+            {ranked.slice(0, showAll ? ranked.length : VISIBLE).map(({ place, meters }, i) => {
               const isActive = place.id === activeId;
               return (
                 <li key={place.id}>
@@ -157,8 +184,18 @@ export function NearbyList({ places, activeId, center, onSelect }: Props) {
               );
             })}
             {ranked.length > VISIBLE && (
-              <li className="px-4 py-2.5 text-[11px] text-white/40 text-center border-t border-white/5">
-                + {ranked.length - VISIBLE} more on the map
+              <li className="px-4 py-2.5 text-center border-t border-white/5">
+                <button
+                  onClick={() => {
+                    setShowAll((v) => !v);
+                    onShowAllOnMap?.();
+                  }}
+                  className="text-[11px] text-white/65 hover:text-white/95 underline decoration-white/25 underline-offset-2"
+                >
+                  {showAll
+                    ? "Show fewer"
+                    : `Show ${ranked.length - VISIBLE} more · fit on map`}
+                </button>
               </li>
             )}
           </motion.ul>

@@ -7,7 +7,7 @@ export type Place = {
   lat: number;
   lng: number;
   importance: number;
-  h3_r9: string;
+  h3_r9: string | number;
   summary?: string | null;
 };
 
@@ -30,9 +30,17 @@ export type Tour = {
 };
 
 export type GenerateResponse = {
-  status: "cached" | "generating";
+  status: "cached" | "generating" | "failed";
   tour?: Tour;
   task_id?: string;
+  error?: string;
+};
+
+export type PersonaOption = {
+  slug: string;
+  name: string;
+  blurb: string;
+  emoji: string;
 };
 
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
@@ -101,6 +109,7 @@ export const api = {
     });
     return r.tour ? { ...r, tour: normalizeTour(r.tour as Tour & { source_refs: unknown[] }) } : r;
   },
+  personas: () => http<{ personas: PersonaOption[] }>(`/v1/meta/personas`),
   tour: async (id: string): Promise<Tour> => {
     const t = await http<Tour>(`/v1/tours/${id}`);
     return normalizeTour(t as Tour & { source_refs: unknown[] });

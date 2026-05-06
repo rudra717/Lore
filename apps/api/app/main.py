@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings  # noqa: F401  -- ensures env loads
 from app.observability import init_observability
-from app.routers import ingest, places, search, tours
+from app.routers import ingest, meta, places, search, tours
 
 init_observability()
 
@@ -26,6 +26,7 @@ app.include_router(places.router)
 app.include_router(tours.router)
 app.include_router(search.router)
 app.include_router(ingest.router)
+app.include_router(meta.router)
 
 
 @app.get("/healthz")

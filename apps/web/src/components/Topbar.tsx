@@ -1,31 +1,120 @@
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api, type Place } from "../api/client";
 
+type GeoResult = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  context?: string;
+  kind: "place" | "geo";
+  place?: Place;
+};
+
 type Props = {
   onPick: (p: Place) => void;
+  onTravel?: (target: { lat: number; lng: number; name: string }) => void;
   center: { lat: number; lng: number };
   onBack: () => void;
 };
 
-export function Topbar({ onPick, center, onBack }: Props) {
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<Place[]>([]);
-  const [open, setOpen] = useState(false);
+const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? "";
 
-  const onChange = async (value: string) => {
-    setQ(value);
-    if (value.length < 2) {
+async function mapboxGeocode(
+  query: string,
+  near: { lat: number; lng: number },
+): Promise<GeoResult[]> {
+  if (!MAPBOX_TOKEN) return [];
+  const url =
+    `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json` +
+    `?access_token=${MAPBOX_TOKEN}` +
+    `&proximity=${near.lng},${near.lat}` +
+    `&limit=5&language=en`;
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) return [];
+    const data = (await resp.json()) as {
+      features?: Array<{
+        id: string;
+        text: string;
+        place_name?: string;
+        center: [number, number];
+      }>;
+    };
+    return (data.features ?? []).map((f) => ({
+      id: `geo:${f.id}`,
+      name: f.text,
+      lat: f.center[1],
+      lng: f.center[0],
+      context: f.place_name?.replace(`${f.text}, `, "") ?? "",
+      kind: "geo" as const,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function Topbar({ onPick, onTravel, center, onBack }: Props) {
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<GeoResult[]>([]);
+  const [open, setOpen] = useState(false);
+  const seqRef = useRef(0);
+
+  useEffect(() => {
+    if (q.trim().length < 2) {
       setResults([]);
       return;
     }
-    try {
-      const r = await api.search(value, center.lat, center.lng);
-      setResults(r.results.slice(0, 6));
-    } catch {
-      setResults([]);
+    const mySeq = ++seqRef.current;
+    const handle = window.setTimeout(async () => {
+      try {
+        const local = await api.search(q, center.lat, center.lng);
+        if (mySeq !== seqRef.current) return;
+        const localResults: GeoResult[] = local.results.slice(0, 6).map((p) => ({
+          id: p.id,
+          name: p.name,
+          lat: p.lat,
+          lng: p.lng,
+          context: "in your library",
+          kind: "place" as const,
+          place: p,
+        }));
+        if (localResults.length >= 3) {
+          setResults(localResults);
+          return;
+        }
+        const geo = await mapboxGeocode(q, center);
+        if (mySeq !== seqRef.current) return;
+        const merged = [...localResults];
+        for (const g of geo) {
+          if (merged.length >= 6) break;
+          if (!merged.some((m) => m.name.toLowerCase() === g.name.toLowerCase())) {
+            merged.push(g);
+          }
+        }
+        setResults(merged);
+      } catch {
+        if (mySeq === seqRef.current) setResults([]);
+      }
+    }, 220);
+    return () => window.clearTimeout(handle);
+  }, [q, center.lat, center.lng]);
+
+  const onChange = (value: string) => {
+    setQ(value);
+  };
+
+  const pick = (r: GeoResult) => {
+    if (r.kind === "place" && r.place) {
+      onPick(r.place);
+    } else {
+      onTravel?.({ lat: r.lat, lng: r.lng, name: r.name });
     }
+    setOpen(false);
+    setQ("");
+    setResults([]);
   };
 
   return (
@@ -49,6 +138,12 @@ export function Topbar({ onPick, center, onBack }: Props) {
         <input
           value={q}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && results.length > 0) {
+              e.preventDefault();
+              pick(results[0]);
+            }
+          }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           placeholder="Search a place near you…"
@@ -60,21 +155,26 @@ export function Topbar({ onPick, center, onBack }: Props) {
             animate={{ opacity: 1, y: 0 }}
             className="absolute mt-2 w-full glass-strong rounded-2xl overflow-hidden border border-white/10"
           >
-            {results.map((p) => (
-              <li key={p.id}>
+            {results.map((r) => (
+              <li key={r.id}>
                 <button
-                  onMouseDown={() => {
-                    onPick(p);
-                    setOpen(false);
-                    setQ("");
-                  }}
+                  onMouseDown={() => pick(r)}
                   className="w-full text-left px-4 py-2.5 hover:bg-white/[0.06] flex items-center gap-3"
                 >
-                  <span className="w-6 h-6 grid place-items-center rounded-full bg-gradient-to-br from-ember-500/30 to-lore-violet/30 text-[10px]">
-                    🏛
+                  <span className="w-6 h-6 shrink-0 grid place-items-center rounded-full bg-gradient-to-br from-ember-500/30 to-lore-violet/30 text-[11px]">
+                    {r.kind === "geo" ? "🌍" : "🏛"}
                   </span>
-                  <span className="flex-1 truncate">{p.name}</span>
-                  <span className="text-[11px] text-white/40 tabular-nums">{p.importance}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block truncate text-sm">{r.name}</span>
+                    {r.context && (
+                      <span className="block truncate text-[11px] text-white/45">
+                        {r.context}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-[10px] uppercase tracking-[0.18em] text-white/40">
+                    {r.kind === "geo" ? "travel" : "open"}
+                  </span>
                 </button>
               </li>
             ))}

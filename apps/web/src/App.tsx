@@ -19,9 +19,18 @@ type View = "landing" | "map" | "docs";
 export default function App() {
   const [view, setView] = useState<View>("landing");
   const [active, setActive] = useState<Place | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
+  const [focusCenter, setFocusCenter] = useState<{ lat: number; lng: number } | null>(null);
+  const [fitToPlacesSignal, setFitToPlacesSignal] = useState(0);
   const geo = useGeolocation();
 
   const { center, fallbackUsed } = useMemo(() => {
+    if (focusCenter) {
+      return { center: focusCenter, fallbackUsed: false };
+    }
+    if (demoMode) {
+      return { center: ROME, fallbackUsed: true };
+    }
     if (geo.status === "ready") {
       return { center: { lat: geo.lat, lng: geo.lng }, fallbackUsed: false };
     }
@@ -29,13 +38,13 @@ export default function App() {
       return { center: ROME, fallbackUsed: true };
     }
     return { center: ROME, fallbackUsed: false };
-  }, [geo]);
+  }, [geo, demoMode, focusCenter]);
 
   const ready = geo.status === "ready" || fallbackUsed;
   const { places, loading, error, ingestStatus } = useNearby(
     ready ? center.lat : null,
     ready ? center.lng : null,
-    28,
+    18,
   );
 
   return (
@@ -77,12 +86,22 @@ export default function App() {
               activeId={active?.id ?? null}
               center={center}
               onSelect={setActive}
+              fitToPlacesSignal={fitToPlacesSignal}
             />
             <Topbar
-              onPick={setActive}
+              onPick={(place) => {
+                setActive(place);
+                setFocusCenter({ lat: place.lat, lng: place.lng });
+              }}
+              onTravel={(target) => {
+                setActive(null);
+                setFocusCenter({ lat: target.lat, lng: target.lng });
+              }}
               center={center}
               onBack={() => {
                 setActive(null);
+                setDemoMode(false);
+                setFocusCenter(null);
                 setView("landing");
               }}
             />
@@ -91,6 +110,12 @@ export default function App() {
               activeId={active?.id ?? null}
               center={center}
               onSelect={setActive}
+              onShowAllOnMap={() => setFitToPlacesSignal((v) => v + 1)}
+              onUseDemo={() => {
+                setActive(null);
+                setDemoMode(true);
+                setFocusCenter(null);
+              }}
             />
             <StatusBanner
               geo={geo}

@@ -1,19 +1,6 @@
 import { motion } from "framer-motion";
 
-export type Persona = {
-  slug: string;
-  name: string;
-  blurb: string;
-  emoji: string;
-};
-
-export const PERSONAS: Persona[] = [
-  { slug: "historian", name: "Historian", blurb: "Dates, dynasties, decisions.", emoji: "🏛️" },
-  { slug: "local", name: "Local", blurb: "The neighbour who knows where to eat.", emoji: "🍷" },
-  { slug: "storyteller", name: "Storyteller", blurb: "Cinematic, slightly dramatic.", emoji: "🎭" },
-  { slug: "skeptic", name: "Skeptic", blurb: "Cuts through the legend.", emoji: "🧐" },
-  { slug: "kid_friendly", name: "For Kids", blurb: "Big feelings, no big words.", emoji: "🧸" },
-];
+import type { PersonaOption } from "../api/client";
 
 export const LENGTHS = [
   { value: 30, label: "30s" },
@@ -23,19 +10,33 @@ export const LENGTHS = [
 ];
 
 type Props = {
+  personas?: PersonaOption[];
   persona: string;
   length: number;
   onPersona: (slug: string) => void;
   onLength: (n: number) => void;
 };
 
-export function PersonaPicker({ persona, length, onPersona, onLength }: Props) {
+export function PersonaPicker({ personas, persona, length, onPersona, onLength }: Props) {
+  const options = personas ?? [];
+  if (options.length === 0) {
+    return (
+      <div className="space-y-2">
+        <p className="text-xs uppercase tracking-[0.18em] text-white/45">Persona</p>
+        <div className="grid grid-cols-2 gap-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[68px] rounded-2xl bg-white/[0.03] border border-white/8 shimmer" />
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <div>
         <p className="text-xs uppercase tracking-[0.18em] text-white/45 mb-3">Persona</p>
         <div className="grid grid-cols-2 gap-2">
-          {PERSONAS.map((p) => {
+          {options.map((p) => {
             const active = p.slug === persona;
             return (
               <motion.button

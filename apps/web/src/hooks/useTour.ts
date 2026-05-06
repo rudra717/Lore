@@ -29,6 +29,11 @@ export function useTour() {
 
       try {
         const first = await api.generate(placeId, persona, language, length);
+        if (first.status === "failed") {
+          setState("error");
+          setError(first.error ?? "tour generation failed");
+          return;
+        }
         if (first.status === "cached" && first.tour) {
           setTour(first.tour);
           setState("ready");
@@ -39,6 +44,12 @@ export function useTour() {
           polls += 1;
           try {
             const r = await api.generate(placeId, persona, language, length);
+            if (r.status === "failed") {
+              stopPolling();
+              setState("error");
+              setError(r.error ?? "tour generation failed");
+              return;
+            }
             if (r.status === "cached" && r.tour) {
               stopPolling();
               setTour(r.tour);
@@ -46,7 +57,7 @@ export function useTour() {
             } else if (polls >= MAX_POLLS) {
               stopPolling();
               setState("error");
-              setError("timed out waiting for tour");
+              setError("timed out waiting for tour (worker may be offline)");
             }
           } catch (e) {
             stopPolling();

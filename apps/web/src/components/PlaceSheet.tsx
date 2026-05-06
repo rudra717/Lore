@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
-import type { Place } from "../api/client";
+import { api, type PersonaOption, type Place } from "../api/client";
 import { useTour } from "../hooks/useTour";
 import { AudioPlayer } from "./AudioPlayer";
 import { PersonaPicker } from "./PersonaPicker";
@@ -16,8 +16,30 @@ const SPRING = { type: "spring", stiffness: 380, damping: 38 } as const;
 
 export function PlaceSheet({ place, onClose }: Props) {
   const { state, tour, error, generate, reset } = useTour();
-  const [persona, setPersona] = useState("historian");
+  const [persona, setPersona] = useState<string>("");
+  const [personas, setPersonas] = useState<PersonaOption[]>([]);
   const [length, setLength] = useState(60);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.personas();
+        if (!cancelled) setPersonas(res.personas);
+      } catch {
+        if (!cancelled) setPersonas([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (personas.length === 0) return;
+    const valid = personas.some((p) => p.slug === persona);
+    if (!valid) setPersona(personas[0].slug);
+  }, [persona, personas]);
 
   useEffect(() => {
     reset();
@@ -46,7 +68,7 @@ export function PlaceSheet({ place, onClose }: Props) {
             <div className="px-6 pt-6 pb-4 flex items-start gap-3">
               <div className="flex-1 min-w-0">
                 <p className="text-xs uppercase tracking-[0.22em] text-white/45">
-                  Place · h3 r9 {place.h3_r9.slice(0, 6)}…
+                  Place · h3 r9 {String(place.h3_r9).slice(0, 6)}…
                 </p>
                 <h2 className="display text-[28px] leading-tight mt-1 gradient-text">
                   {place.name}
@@ -66,6 +88,7 @@ export function PlaceSheet({ place, onClose }: Props) {
 
             <div className="px-6 py-4 border-y border-white/8">
               <PersonaPicker
+                personas={personas}
                 persona={persona}
                 length={length}
                 onPersona={setPersona}
@@ -75,7 +98,7 @@ export function PlaceSheet({ place, onClose }: Props) {
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => generate(place.id, persona, "en", length)}
-                disabled={state === "generating"}
+                disabled={state === "generating" || !persona}
                 className="mt-4 w-full py-3 rounded-2xl text-sm font-semibold tracking-wide bg-gradient-to-r from-ember-500 via-ember-400 to-lore-violet text-white shadow-glow disabled:opacity-60"
               >
                 {state === "generating"

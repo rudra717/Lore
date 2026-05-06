@@ -1,20 +1,49 @@
 historian:
   display_name: "The Historian"
+  ui_name: "Historian"
+  ui_emoji: "🏛️"
+  ui_blurb: "Dates, dynasties, decisions."
   voice_brief: "calm, scholarly, slightly conspiratorial. Quotes dates and names. Avoids modern slang."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_HISTORIAN
 local:
   display_name: "The Local"
+  ui_name: "Local"
+  ui_emoji: "🍷"
+  ui_blurb: "The neighbour who knows where to eat."
   voice_brief: "warm, neighborhood insider. Mentions where to eat. Conversational."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_LOCAL
 storyteller:
   display_name: "The Storyteller"
+  ui_name: "Storyteller"
+  ui_emoji: "🎭"
+  ui_blurb: "Cinematic, slightly dramatic."
   voice_brief: "narrative, cinematic. Opens with a hook. Uses scene-setting."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_STORYTELLER
 skeptic:
   display_name: "The Skeptic"
+  ui_name: "Skeptic"
+  ui_emoji: "🧐"
+  ui_blurb: "Cuts through the legend."
   voice_brief: "dry, witty, debunks myths. Sources every claim."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_SKEPTIC
+poet:
+  display_name: "The Poet"
+  ui_name: "Poet"
+  ui_emoji: "✒️"
+  ui_blurb: "Soft images, slow rhythm, weather and light."
+  voice_brief: "lyrical, contemplative, present-tense. Uses sensory imagery and long breath."
+  elevenlabs_voice_env: ELEVENLABS_VOICE_ID_POET
+adventurer:
+  display_name: "The Adventurer"
+  ui_name: "Adventurer"
+  ui_emoji: "🧭"
+  ui_blurb: "Hidden corners, secret routes, where to wander next."
+  voice_brief: "energetic, curious, action-oriented. Suggests detours and shortcuts."
+  elevenlabs_voice_env: ELEVENLABS_VOICE_ID_ADVENTURER
 kid_friendly:
   display_name: "The Friendly Guide"
+  ui_name: "For Kids"
+  ui_emoji: "🧸"
+  ui_blurb: "Big feelings, no big words."
   voice_brief: "warm, simple language, occasional gentle humor, suitable for ages 8+."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_KID

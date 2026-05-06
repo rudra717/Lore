@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.schemas.tour import TourGenerateRequest, TourGenerateResponse, TourOut
-from shared.models import Tour
+from shared.models import Place, Tour
 
 router = APIRouter(prefix="/v1/tours", tags=["tours"])
 
@@ -49,9 +49,22 @@ async def generate(
         return TourGenerateResponse(
             status="cached", tour=TourOut.model_validate(cached)
         )
-    result = _enqueue_generate(
-        body.place_id, body.persona, body.language, body.length_seconds
-    )
+
+    place_exists = (
+        await session.execute(select(Place.id).where(Place.id == body.place_id))
+    ).scalar_one_or_none()
+    if place_exists is None:
+        return TourGenerateResponse(status="failed", error="place not found")
+
+    try:
+        result = _enqueue_generate(
+            body.place_id, body.persona, body.language, body.length_seconds
+        )
+    except Exception:
+        return TourGenerateResponse(
+            status="failed",
+            error="tour worker unavailable. start the celery worker and retry",
+        )
     return TourGenerateResponse(status="generating", task_id=result.id)
 
 

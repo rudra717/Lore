@@ -27,6 +27,7 @@ class TourOut(BaseModel):
 
 
 class TourGenerateResponse(BaseModel):
-    status: Literal["cached", "generating"]
+    status: Literal["cached", "generating", "failed"]
     tour: TourOut | None = None
     task_id: str | None = None
+    error: str | None = None
