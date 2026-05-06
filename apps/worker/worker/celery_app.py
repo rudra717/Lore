@@ -16,6 +16,7 @@ celery_app = Celery(
     include=[
         "worker.ingestion.ingest_city",
         "worker.generation.tour",
+        "worker.pregeneration.head",
     ],
 )
 celery_app.conf.task_acks_late = True
