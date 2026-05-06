@@ -73,12 +73,12 @@ export function useTour() {
     [],
   );
 
-  const reset = () => {
+  const reset = useCallback(() => {
     stopPolling();
     setTour(null);
     setError(null);
     setState("idle");
-  };
+  }, []);
 
   return { state, tour, error, generate, reset };
 }
