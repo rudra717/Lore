@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { Place } from "./api/client";
 import { Landing } from "./components/Landing";
 import { MapHome } from "./components/MapHome";
 import { PlaceSheet } from "./components/PlaceSheet";
+import { StatusBanner } from "./components/StatusBanner";
 import { Topbar } from "./components/Topbar";
+import { useGeolocation } from "./hooks/useGeolocation";
 import { useNearby } from "./hooks/useNearby";
 
 const ROME = { lat: 41.9009, lng: 12.4833 };
@@ -15,7 +17,24 @@ type View = "landing" | "map";
 export default function App() {
   const [view, setView] = useState<View>("landing");
   const [active, setActive] = useState<Place | null>(null);
-  const { places, loading, error } = useNearby(ROME.lat, ROME.lng, 16);
+  const geo = useGeolocation();
+
+  const { center, fallbackUsed } = useMemo(() => {
+    if (geo.status === "ready") {
+      return { center: { lat: geo.lat, lng: geo.lng }, fallbackUsed: false };
+    }
+    if (geo.status === "denied" || geo.status === "unsupported") {
+      return { center: ROME, fallbackUsed: true };
+    }
+    return { center: ROME, fallbackUsed: false };
+  }, [geo]);
+
+  const ready = geo.status === "ready" || fallbackUsed;
+  const { places, loading, error, ingestStatus } = useNearby(
+    ready ? center.lat : null,
+    ready ? center.lng : null,
+    16,
+  );
 
   return (
     <div className="relative h-screen w-screen overflow-hidden">
@@ -40,15 +59,20 @@ export default function App() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <MapHome places={places} activeId={active?.id ?? null} onSelect={setActive} />
-            <Topbar onPick={setActive} />
-            {(loading || error) && (
-              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full glass text-xs">
-                {loading
-                  ? `Loading places near Rome…`
-                  : `API offline — ${error ?? "check the worker"}`}
-              </div>
-            )}
+            <MapHome
+              places={places}
+              activeId={active?.id ?? null}
+              center={center}
+              onSelect={setActive}
+            />
+            <Topbar onPick={setActive} center={center} />
+            <StatusBanner
+              geo={geo}
+              ingest={ingestStatus}
+              count={places.length}
+              error={loading ? null : error}
+              fallbackUsed={fallbackUsed}
+            />
             <PlaceSheet place={active} onClose={() => setActive(null)} />
           </motion.div>
         )}

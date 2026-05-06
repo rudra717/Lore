@@ -5,15 +5,14 @@ import type { Place } from "../api/client";
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN ?? "";
 
-const ROME = { lat: 41.9009, lng: 12.4833 };
-
 type Props = {
   places: Place[];
   activeId: string | null;
+  center: { lat: number; lng: number };
   onSelect: (place: Place) => void;
 };
 
-export function MapHome({ places, activeId, onSelect }: Props) {
+export function MapHome({ places, activeId, center, onSelect }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<Record<string, mapboxgl.Marker>>({});
@@ -23,7 +22,7 @@ export function MapHome({ places, activeId, onSelect }: Props) {
     const map = new mapboxgl.Map({
       container: containerRef.current,
       style: "mapbox://styles/mapbox/dark-v11",
-      center: [ROME.lng, ROME.lat],
+      center: [center.lng, center.lat],
       zoom: 14,
       pitch: 55,
       bearing: -18,
@@ -66,7 +65,15 @@ export function MapHome({ places, activeId, onSelect }: Props) {
       map.remove();
       mapRef.current = null;
     };
+    // intentionally only on mount — recentering happens via the effect below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.flyTo({ center: [center.lng, center.lat], zoom: 14, duration: 900 });
+  }, [center.lat, center.lng]);
 
   useEffect(() => {
     const map = mapRef.current;

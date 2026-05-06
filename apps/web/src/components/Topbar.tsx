@@ -5,9 +5,10 @@ import { api, type Place } from "../api/client";
 
 type Props = {
   onPick: (p: Place) => void;
+  center: { lat: number; lng: number };
 };
 
-export function Topbar({ onPick }: Props) {
+export function Topbar({ onPick, center }: Props) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Place[]>([]);
   const [open, setOpen] = useState(false);
@@ -19,7 +20,7 @@ export function Topbar({ onPick }: Props) {
       return;
     }
     try {
-      const r = await api.search(value, 41.9009, 12.4833);
+      const r = await api.search(value, center.lat, center.lng);
       setResults(r.results.slice(0, 6));
     } catch {
       setResults([]);
@@ -39,7 +40,7 @@ export function Topbar({ onPick }: Props) {
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
-          placeholder="Search a place in Rome…"
+          placeholder="Search a place near you…"
           className="w-full px-4 py-2.5 rounded-full glass text-sm placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-lore-violet/60"
         />
         {open && results.length > 0 && (
@@ -72,7 +73,7 @@ export function Topbar({ onPick }: Props) {
 
       <span className="ml-auto hidden md:inline-flex items-center gap-2 px-3 py-2 rounded-full glass text-[11px] uppercase tracking-[0.22em] text-white/55">
         <span className="w-1.5 h-1.5 rounded-full bg-lore-cyan" />
-        live · rome
+        live
       </span>
     </div>
   );

@@ -11,7 +11,12 @@ export type Place = {
   summary?: string | null;
 };
 
-export type SourceRef = { idx: number; title: string; url: string };
+export type SourceRef = {
+  idx: number;
+  title: string;
+  url: string;
+  source?: string;
+};
 
 export type Tour = {
   id: string;
@@ -39,6 +44,37 @@ async function http<T>(path: string, init?: RequestInit): Promise<T> {
   return resp.json() as Promise<T>;
 }
 
+function titleFromUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    const last = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() ?? "");
+    return last.replace(/_/g, " ") || u.hostname;
+  } catch {
+    return url;
+  }
+}
+
+type WireRef = { idx?: number; index?: number; title?: string; url: string; source?: string };
+
+function normalizeTour(t: Tour & { source_refs: unknown[] }): Tour {
+  return {
+    ...t,
+    source_refs: (t.source_refs as WireRef[]).map((r) => ({
+      idx: r.idx ?? r.index ?? 0,
+      title: r.title ?? titleFromUrl(r.url),
+      url: r.url,
+      source: r.source,
+    })),
+  };
+}
+
+export type IngestResponse = {
+  status: "ready" | "ingesting" | "queued";
+  task_id: string | null;
+  cell_r7: number;
+  nearby_count: number;
+};
+
 export const api = {
   nearby: (lat: number, lng: number, k = 8) =>
     http<{ places: Place[] }>(`/v1/places/nearby?lat=${lat}&lng=${lng}&k=${k}`),
@@ -48,15 +84,25 @@ export const api = {
     if (lng !== undefined) params.set("lng", String(lng));
     return http<{ results: Place[] }>(`/v1/search?${params}`);
   },
-  generate: (
+  ingest: (lat: number, lng: number, radius_m = 3000) =>
+    http<IngestResponse>(`/v1/ingest`, {
+      method: "POST",
+      body: JSON.stringify({ lat, lng, radius_m }),
+    }),
+  generate: async (
     place_id: string,
     persona: string,
     language: string,
     length_seconds: number,
-  ) =>
-    http<GenerateResponse>(`/v1/tours/generate`, {
+  ): Promise<GenerateResponse> => {
+    const r = await http<GenerateResponse>(`/v1/tours/generate`, {
       method: "POST",
       body: JSON.stringify({ place_id, persona, language, length_seconds }),
-    }),
-  tour: (id: string) => http<Tour>(`/v1/tours/${id}`),
+    });
+    return r.tour ? { ...r, tour: normalizeTour(r.tour as Tour & { source_refs: unknown[] }) } : r;
+  },
+  tour: async (id: string): Promise<Tour> => {
+    const t = await http<Tour>(`/v1/tours/${id}`);
+    return normalizeTour(t as Tour & { source_refs: unknown[] });
+  },
 };
