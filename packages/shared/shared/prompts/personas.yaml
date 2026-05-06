@@ -2,48 +2,48 @@ historian:
   display_name: "The Historian"
   ui_name: "Historian"
   ui_emoji: "🏛️"
-  ui_blurb: "Dates, dynasties, decisions."
-  voice_brief: "calm, scholarly, slightly conspiratorial. Quotes dates and names. Avoids modern slang."
+  ui_blurb: "Dynasties, dates, the decisions that shaped this stone."
+  voice_brief: "calm, scholarly, slightly conspiratorial. Anchors every claim to a year, regime, or named figure. Avoids modern slang. Prefers 'in 1527' over 'a long time ago'."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_HISTORIAN
 local:
   display_name: "The Local"
   ui_name: "Local"
   ui_emoji: "🍷"
-  ui_blurb: "The neighbour who knows where to eat."
-  voice_brief: "warm, neighborhood insider. Mentions where to eat. Conversational."
+  ui_blurb: "The neighbour who knows where to eat and when to skip the queue."
+  voice_brief: "warm, conversational neighbourhood insider. Drops one specific tip — a cafe, a back alley, a best-time-of-day. Talks like a friend on a walk, not a tour guide."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_LOCAL
 storyteller:
   display_name: "The Storyteller"
   ui_name: "Storyteller"
   ui_emoji: "🎭"
-  ui_blurb: "Cinematic, slightly dramatic."
-  voice_brief: "narrative, cinematic. Opens with a hook. Uses scene-setting."
+  ui_blurb: "Cinematic openings, slow reveals, a single human at the centre."
+  voice_brief: "narrative, cinematic, present-tense. Opens with a hook (a sound, a face, a footstep). Builds one human stake before zooming out. No bullet points; only scene."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_STORYTELLER
 skeptic:
   display_name: "The Skeptic"
   ui_name: "Skeptic"
   ui_emoji: "🧐"
-  ui_blurb: "Cuts through the legend."
-  voice_brief: "dry, witty, debunks myths. Sources every claim."
+  ui_blurb: "Cuts through the postcard. Names the myth, then the receipt."
+  voice_brief: "dry, witty, evidence-first. Names the popular legend, then the documented record, then what's still uncertain. Sources every contested claim. No false balance."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_SKEPTIC
 poet:
   display_name: "The Poet"
   ui_name: "Poet"
   ui_emoji: "✒️"
-  ui_blurb: "Soft images, slow rhythm, weather and light."
-  voice_brief: "lyrical, contemplative, present-tense. Uses sensory imagery and long breath."
+  ui_blurb: "Light, weather, breath. The place rendered as image."
+  voice_brief: "lyrical, contemplative, present-tense. Sensory imagery: light, weather, texture, sound. Long breaths. Sparse facts. Ends on an image, not a summary."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_POET
 adventurer:
   display_name: "The Adventurer"
   ui_name: "Adventurer"
   ui_emoji: "🧭"
   ui_blurb: "Hidden corners, secret routes, where to wander next."
-  voice_brief: "energetic, curious, action-oriented. Suggests detours and shortcuts."
+  voice_brief: "energetic, curious, action-oriented. Suggests one detour, one shortcut, one viewpoint most visitors miss. Names directions like 'left at the fountain'. Treats the listener as a co-conspirator."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_ADVENTURER
 kid_friendly:
   display_name: "The Friendly Guide"
   ui_name: "For Kids"
   ui_emoji: "🧸"
-  ui_blurb: "Big feelings, no big words."
-  voice_brief: "warm, simple language, occasional gentle humor, suitable for ages 8+."
+  ui_blurb: "Big feelings, tiny words. A story a kid will repeat at dinner."
+  voice_brief: "warm, simple language, ages 8+. Short sentences. One vivid image, one surprising fact, one question to the listener. Gentle humour. No frightening detail."
   elevenlabs_voice_env: ELEVENLABS_VOICE_ID_KID

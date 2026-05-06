@@ -27,11 +27,13 @@ async function mapboxGeocode(
   near: { lat: number; lng: number },
 ): Promise<GeoResult[]> {
   if (!MAPBOX_TOKEN) return [];
+  const types = "country,region,place,district,locality,neighborhood,poi";
   const url =
     `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json` +
     `?access_token=${MAPBOX_TOKEN}` +
     `&proximity=${near.lng},${near.lat}` +
-    `&limit=5&language=en`;
+    `&types=${types}` +
+    `&limit=8&language=en&autocomplete=true`;
   try {
     const resp = await fetch(url);
     if (!resp.ok) return [];
@@ -69,35 +71,42 @@ export function Topbar({ onPick, onTravel, center, onBack }: Props) {
     }
     const mySeq = ++seqRef.current;
     const handle = window.setTimeout(async () => {
-      try {
-        const local = await api.search(q, center.lat, center.lng);
-        if (mySeq !== seqRef.current) return;
-        const localResults: GeoResult[] = local.results.slice(0, 6).map((p) => ({
-          id: p.id,
-          name: p.name,
-          lat: p.lat,
-          lng: p.lng,
-          context: "in your library",
-          kind: "place" as const,
-          place: p,
-        }));
-        if (localResults.length >= 3) {
-          setResults(localResults);
-          return;
+      const [localRes, geoRes] = await Promise.allSettled([
+        api.search(q, center.lat, center.lng),
+        mapboxGeocode(q, center),
+      ]);
+      if (mySeq !== seqRef.current) return;
+
+      const localResults: GeoResult[] =
+        localRes.status === "fulfilled"
+          ? localRes.value.results.slice(0, 4).map((p) => ({
+              id: p.id,
+              name: p.name,
+              lat: p.lat,
+              lng: p.lng,
+              context: "in your library",
+              kind: "place" as const,
+              place: p,
+            }))
+          : [];
+
+      const geoResults: GeoResult[] = geoRes.status === "fulfilled" ? geoRes.value : [];
+
+      const merged: GeoResult[] = [...localResults];
+      for (const g of geoResults) {
+        if (merged.length >= 8) break;
+        if (
+          !merged.some(
+            (m) =>
+              m.name.toLowerCase() === g.name.toLowerCase() &&
+              Math.abs(m.lat - g.lat) < 0.01 &&
+              Math.abs(m.lng - g.lng) < 0.01,
+          )
+        ) {
+          merged.push(g);
         }
-        const geo = await mapboxGeocode(q, center);
-        if (mySeq !== seqRef.current) return;
-        const merged = [...localResults];
-        for (const g of geo) {
-          if (merged.length >= 6) break;
-          if (!merged.some((m) => m.name.toLowerCase() === g.name.toLowerCase())) {
-            merged.push(g);
-          }
-        }
-        setResults(merged);
-      } catch {
-        if (mySeq === seqRef.current) setResults([]);
       }
+      setResults(merged);
     }, 220);
     return () => window.clearTimeout(handle);
   }, [q, center.lat, center.lng]);
@@ -149,6 +158,20 @@ export function Topbar({ onPick, onTravel, center, onBack }: Props) {
           placeholder="Search a place near you…"
           className="w-full px-4 py-2.5 rounded-full glass text-sm placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-lore-violet/60"
         />
+        {open && q.trim().length >= 2 && results.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="absolute mt-2 w-full glass-strong rounded-2xl overflow-hidden border border-white/10 px-4 py-3"
+          >
+            <p className="text-sm text-white/75">No matches yet.</p>
+            <p className="text-[11px] text-white/45 mt-1 leading-relaxed">
+              {MAPBOX_TOKEN
+                ? "Try a city, neighbourhood, or famous landmark."
+                : "Add VITE_MAPBOX_TOKEN to enable global search."}
+            </p>
+          </motion.div>
+        )}
         {open && results.length > 0 && (
           <motion.ul
             initial={{ opacity: 0, y: -6 }}
