@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { Place } from "./api/client";
 import { Landing } from "./components/Landing";
 import { MapHome } from "./components/MapHome";
+import { NearbyList } from "./components/NearbyList";
 import { PlaceSheet } from "./components/PlaceSheet";
 import { StatusBanner } from "./components/StatusBanner";
 import { Topbar } from "./components/Topbar";
@@ -66,6 +67,14 @@ export default function App() {
               onSelect={setActive}
             />
             <Topbar onPick={setActive} center={center} />
+            {places.length > 0 && (
+              <NearbyList
+                places={places}
+                activeId={active?.id ?? null}
+                center={center}
+                onSelect={setActive}
+              />
+            )}
             <StatusBanner
               geo={geo}
               ingest={ingestStatus}

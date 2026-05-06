@@ -27,7 +27,7 @@ export function Landing({ onEnter }: Props) {
           <Item>
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass text-xs uppercase tracking-[0.22em] text-white/70">
               <span className="w-1.5 h-1.5 rounded-full bg-ember-400 animate-pulse" />
-              Lore · v0 · Rome
+              Lore · v0 · Anywhere on Earth
             </span>
           </Item>
           <Item>
