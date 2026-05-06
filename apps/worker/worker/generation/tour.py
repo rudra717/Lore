@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.models import ContentChunk, Place, Tour
 from shared.prompts.loader import get_persona, load_tour_system_prompt
 from worker.celery_app import celery_app
+from worker.generation.tts import synthesize, upload_to_r2
 from worker.ingestion.embed import embed_texts
 
 CLAUDE_MODEL = "claude-sonnet-4-6"
@@ -116,6 +117,34 @@ async def generate_tour_async(
     return tour
 
 
+async def render_tour_audio_async(
+    session: AsyncSession,
+    *,
+    tour_id: uuid.UUID,
+    elevenlabs_key: str,
+) -> Tour:
+    tour = (
+        await session.execute(select(Tour).where(Tour.id == tour_id))
+    ).scalar_one()
+    persona = get_persona(tour.persona)
+    voice_env = persona["elevenlabs_voice_env"]
+    voice_id = os.environ.get(voice_env)
+    if not voice_id:
+        raise RuntimeError(f"Missing voice id env var: {voice_env}")
+    audio = await synthesize(
+        text=tour.text, voice_id=voice_id, api_key=elevenlabs_key
+    )
+    url = upload_to_r2(
+        audio,
+        key=f"tours/{tour.id}.mp3",
+        bucket=os.environ["CLOUDFLARE_R2_BUCKET"],
+        public_url=os.environ["CLOUDFLARE_R2_PUBLIC_URL"],
+    )
+    tour.audio_url = url
+    await session.flush()
+    return tour
+
+
 @celery_app.task(name="generate_tour", bind=True, max_retries=2)
 def generate_tour_task(
     self,
@@ -149,5 +178,37 @@ def generate_tour_task(
             tour_id = str(tour.id)
         await engine.dispose()
         return tour_id
+
+    return asyncio.run(runner())
+
+
+@celery_app.task(name="render_tour_audio", bind=True, max_retries=2)
+def render_tour_audio_task(self, tour_id: str) -> str:
+    """Second link in a generate→render chain.
+
+    `generate_tour_task` returns the tour id as a string; Celery's `chain`
+    pipes that id into this task's first positional argument.
+    """
+    import asyncio
+
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    db_url = os.environ["DATABASE_URL"].replace(
+        "postgresql+psycopg", "postgresql+asyncpg"
+    )
+
+    async def runner() -> str:
+        engine = create_async_engine(db_url)
+        Session = async_sessionmaker(engine, expire_on_commit=False)
+        async with Session() as session:
+            tour = await render_tour_audio_async(
+                session,
+                tour_id=uuid.UUID(tour_id),
+                elevenlabs_key=os.environ["ELEVENLABS_API_KEY"],
+            )
+            await session.commit()
+            audio_url = tour.audio_url
+        await engine.dispose()
+        return audio_url
 
     return asyncio.run(runner())
