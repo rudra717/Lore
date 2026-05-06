@@ -8,6 +8,13 @@ WIKI_API = "https://en.wikipedia.org/w/api.php"
 WIKI_REST = "https://en.wikipedia.org/api/rest_v1/page/summary"
 HTTP_TIMEOUT_SECONDS = 20
 
+# Wikipedia's API policy requires a meaningful User-Agent identifying the
+# client and a contact. The default httpx UA gets 403'd.
+_HEADERS = {
+    "User-Agent": "Lore/0.0.1 (https://github.com/lore-app; contact@lore.app)",
+    "Accept": "application/json",
+}
+
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=1, max=10))
 async def fetch_geo_articles(
@@ -22,7 +29,7 @@ async def fetch_geo_articles(
         "gslimit": "500",
         "format": "json",
     }
-    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as client:
+    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS, headers=_HEADERS) as client:
         response = await client.get(WIKI_API, params=params)
         response.raise_for_status()
         return response.json().get("query", {}).get("geosearch", [])
@@ -32,7 +39,7 @@ async def fetch_geo_articles(
 async def parse_geo_article(title: str) -> dict:
     """Return ``{text, hero_image_url, source_url}`` for one article."""
     safe_title = title.replace(" ", "_")
-    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as client:
+    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS, headers=_HEADERS) as client:
         response = await client.get(f"{WIKI_REST}/{safe_title}")
         response.raise_for_status()
         data = response.json()
