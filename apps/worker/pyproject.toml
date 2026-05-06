@@ -32,4 +32,4 @@ build-backend = "hatchling.build"
 packages = ["worker"]
 
 [tool.uv.sources]
-lore-shared = { path = "../../packages/shared" }
+lore-shared = { path = "../../packages/shared", editable = true }

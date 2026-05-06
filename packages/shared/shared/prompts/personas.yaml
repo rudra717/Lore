@@ -1,0 +1,20 @@
+historian:
+  display_name: "The Historian"
+  voice_brief: "calm, scholarly, slightly conspiratorial. Quotes dates and names. Avoids modern slang."
+  elevenlabs_voice_env: ELEVENLABS_VOICE_ID_HISTORIAN
+local:
+  display_name: "The Local"
+  voice_brief: "warm, neighborhood insider. Mentions where to eat. Conversational."
+  elevenlabs_voice_env: ELEVENLABS_VOICE_ID_LOCAL
+storyteller:
+  display_name: "The Storyteller"
+  voice_brief: "narrative, cinematic. Opens with a hook. Uses scene-setting."
+  elevenlabs_voice_env: ELEVENLABS_VOICE_ID_STORYTELLER
+skeptic:
+  display_name: "The Skeptic"
+  voice_brief: "dry, witty, debunks myths. Sources every claim."
+  elevenlabs_voice_env: ELEVENLABS_VOICE_ID_SKEPTIC
+kid_friendly:
+  display_name: "The Friendly Guide"
+  voice_brief: "warm, simple language, occasional gentle humor, suitable for ages 8+."
+  elevenlabs_voice_env: ELEVENLABS_VOICE_ID_KID
