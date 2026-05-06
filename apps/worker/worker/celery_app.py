@@ -13,7 +13,7 @@ celery_app = Celery(
     "lore",
     broker=REDIS_URL,
     backend=REDIS_URL,
-    include=[],
+    include=["worker.ingestion.ingest_city"],
 )
 celery_app.conf.task_acks_late = True
 celery_app.conf.task_reject_on_worker_lost = True
