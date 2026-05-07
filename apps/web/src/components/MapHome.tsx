@@ -10,13 +10,38 @@ type Props = {
   activeId: string | null;
   center: { lat: number; lng: number };
   onSelect: (place: Place) => void;
+  onCameraSettled?: (target: { lat: number; lng: number }) => void;
   fitToPlacesSignal?: number;
 };
 
-export function MapHome({ places, activeId, center, onSelect, fitToPlacesSignal = 0 }: Props) {
+const PAN_REFRESH_THRESHOLD_M = 600;
+
+function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export function MapHome({
+  places,
+  activeId,
+  center,
+  onSelect,
+  onCameraSettled,
+  fitToPlacesSignal = 0,
+}: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<Record<string, mapboxgl.Marker>>({});
+  const lastReportedCenterRef = useRef<{ lat: number; lng: number }>(center);
+  const onCameraSettledRef = useRef(onCameraSettled);
+  onCameraSettledRef.current = onCameraSettled;
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -78,7 +103,19 @@ export function MapHome({ places, activeId, center, onSelect, fitToPlacesSignal 
       }
     });
     mapRef.current = map;
+
+    const handleMoveEnd = (event: { originalEvent?: unknown }) => {
+      if (!event.originalEvent) return; // ignore programmatic flyTo / fitBounds
+      const c = map.getCenter();
+      const next = { lat: c.lat, lng: c.lng };
+      if (metersBetween(next, lastReportedCenterRef.current) < PAN_REFRESH_THRESHOLD_M) return;
+      lastReportedCenterRef.current = next;
+      onCameraSettledRef.current?.(next);
+    };
+    map.on("moveend", handleMoveEnd);
+
     return () => {
+      map.off("moveend", handleMoveEnd);
       map.remove();
       mapRef.current = null;
     };
@@ -89,6 +126,9 @@ export function MapHome({ places, activeId, center, onSelect, fitToPlacesSignal 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    const current = map.getCenter();
+    if (metersBetween({ lat: current.lat, lng: current.lng }, center) < 50) return;
+    lastReportedCenterRef.current = center;
     map.flyTo({ center: [center.lng, center.lat], zoom: 14.4, duration: 900 });
   }, [center.lat, center.lng]);
 

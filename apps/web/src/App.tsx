@@ -86,6 +86,11 @@ export default function App() {
               activeId={active?.id ?? null}
               center={center}
               onSelect={setActive}
+              onCameraSettled={(target) => {
+                setActive(null);
+                setDemoMode(false);
+                setFocusCenter(target);
+              }}
               fitToPlacesSignal={fitToPlacesSignal}
             />
             <Topbar
