@@ -23,6 +23,8 @@ from worker.ingestion.embed import embed_texts
 from worker.ingestion.wikipedia import fetch_geo_articles, parse_geo_article
 
 SLUG_RE = re.compile(r"[^a-z0-9]+")
+MAX_PLACES_PER_INGEST = 80
+COMMIT_EVERY_N_PLACES = 6
 
 
 def _slugify(name: str) -> str:
@@ -40,14 +42,20 @@ async def ingest_city_async(
     geo = await fetch_geo_articles(center_lat, center_lng, radius_m)
     inserted_places = 0
     inserted_chunks = 0
+    pending_since_commit = 0
 
     for article in geo:
+        if inserted_places >= MAX_PLACES_PER_INGEST:
+            break
         slug = _slugify(article["title"])
         existing = await session.execute(select(Place).where(Place.slug == slug))
         if existing.scalar_one_or_none() is not None:
             continue
 
-        details = await parse_geo_article(article["title"])
+        try:
+            details = await parse_geo_article(article["title"])
+        except Exception:
+            continue
         cells = cells_for_point_multi_res(article["lat"], article["lon"])
         place = Place(
             name=article["title"],
@@ -65,22 +73,32 @@ async def ingest_city_async(
         session.add(place)
         await session.flush()
         inserted_places += 1
+        pending_since_commit += 1
 
         chunks = chunk_text(details["text"])
-        if not chunks:
-            continue
-        vectors = await embed_texts(chunks, api_key=openai_key)
-        for text_chunk, vector in zip(chunks, vectors, strict=True):
-            session.add(
-                ContentChunk(
-                    place_id=place.id,
-                    source="wikipedia",
-                    source_url=details["source_url"],
-                    text=text_chunk,
-                    embedding=vector,
+        if chunks:
+            try:
+                vectors = await embed_texts(chunks, api_key=openai_key)
+            except Exception:
+                vectors = []
+            for text_chunk, vector in zip(chunks, vectors, strict=True):
+                session.add(
+                    ContentChunk(
+                        place_id=place.id,
+                        source="wikipedia",
+                        source_url=details["source_url"],
+                        text=text_chunk,
+                        embedding=vector,
+                    )
                 )
-            )
-            inserted_chunks += 1
+                inserted_chunks += 1
+
+        if pending_since_commit >= COMMIT_EVERY_N_PLACES:
+            await session.commit()
+            pending_since_commit = 0
+
+    if pending_since_commit:
+        await session.commit()
 
     return {"places_inserted": inserted_places, "chunks_inserted": inserted_chunks}
 

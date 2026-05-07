@@ -4,8 +4,9 @@ import { api, type Place } from "../api/client";
 
 export type IngestStatus = "idle" | "ingesting" | "ready" | "error";
 
-const POLL_MS = 6000;
-const MAX_POLLS = 80;
+const POLL_MS = 3500;
+const MAX_POLLS = 40;
+const INGEST_RADIUS_M = 12000;
 
 export function useNearby(lat: number | null, lng: number | null, k = 12) {
   const [places, setPlaces] = useState<Place[]>([]);
@@ -42,7 +43,7 @@ export function useNearby(lat: number | null, lng: number | null, k = 12) {
           setLoading(false);
           return;
         }
-        const ingest = await api.ingest(lat, lng, 20000);
+        const ingest = await api.ingest(lat, lng, INGEST_RADIUS_M);
         if (cancelled) return;
         if (ingest.status === "ready") {
           await refresh();
