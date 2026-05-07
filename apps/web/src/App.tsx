@@ -7,6 +7,7 @@ import { Landing } from "./components/Landing";
 import { MapHome } from "./components/MapHome";
 import { NearbyList } from "./components/NearbyList";
 import { PlaceSheet } from "./components/PlaceSheet";
+import { SearchHereButton } from "./components/SearchHereButton";
 import { StatusBanner } from "./components/StatusBanner";
 import { Topbar } from "./components/Topbar";
 import { useGeolocation } from "./hooks/useGeolocation";
@@ -22,6 +23,7 @@ export default function App() {
   const [demoMode, setDemoMode] = useState(false);
   const [focusCenter, setFocusCenter] = useState<{ lat: number; lng: number } | null>(null);
   const [fitToPlacesSignal, setFitToPlacesSignal] = useState(0);
+  const [pendingArea, setPendingArea] = useState<{ lat: number; lng: number; meters: number } | null>(null);
   const geo = useGeolocation();
 
   const { center, fallbackUsed } = useMemo(() => {
@@ -86,12 +88,19 @@ export default function App() {
               activeId={active?.id ?? null}
               center={center}
               onSelect={setActive}
-              onCameraSettled={(target) => {
+              onCameraDrift={setPendingArea}
+              fitToPlacesSignal={fitToPlacesSignal}
+            />
+            <SearchHereButton
+              visible={pendingArea !== null}
+              meters={pendingArea?.meters}
+              onClick={() => {
+                if (!pendingArea) return;
                 setActive(null);
                 setDemoMode(false);
-                setFocusCenter(target);
+                setFocusCenter({ lat: pendingArea.lat, lng: pendingArea.lng });
+                setPendingArea(null);
               }}
-              fitToPlacesSignal={fitToPlacesSignal}
             />
             <Topbar
               onPick={(place) => {

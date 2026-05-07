@@ -10,11 +10,11 @@ type Props = {
   activeId: string | null;
   center: { lat: number; lng: number };
   onSelect: (place: Place) => void;
-  onCameraSettled?: (target: { lat: number; lng: number }) => void;
+  onCameraDrift?: (target: { lat: number; lng: number; meters: number } | null) => void;
   fitToPlacesSignal?: number;
 };
 
-const PAN_REFRESH_THRESHOLD_M = 600;
+const PAN_REFRESH_THRESHOLD_M = 800;
 
 function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const R = 6371000;
@@ -33,15 +33,15 @@ export function MapHome({
   activeId,
   center,
   onSelect,
-  onCameraSettled,
+  onCameraDrift,
   fitToPlacesSignal = 0,
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<Record<string, mapboxgl.Marker>>({});
-  const lastReportedCenterRef = useRef<{ lat: number; lng: number }>(center);
-  const onCameraSettledRef = useRef(onCameraSettled);
-  onCameraSettledRef.current = onCameraSettled;
+  const dataCenterRef = useRef<{ lat: number; lng: number }>(center);
+  const onCameraDriftRef = useRef(onCameraDrift);
+  onCameraDriftRef.current = onCameraDrift;
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -108,9 +108,12 @@ export function MapHome({
       if (!event.originalEvent) return; // ignore programmatic flyTo / fitBounds
       const c = map.getCenter();
       const next = { lat: c.lat, lng: c.lng };
-      if (metersBetween(next, lastReportedCenterRef.current) < PAN_REFRESH_THRESHOLD_M) return;
-      lastReportedCenterRef.current = next;
-      onCameraSettledRef.current?.(next);
+      const meters = metersBetween(next, dataCenterRef.current);
+      if (meters < PAN_REFRESH_THRESHOLD_M) {
+        onCameraDriftRef.current?.(null);
+        return;
+      }
+      onCameraDriftRef.current?.({ lat: next.lat, lng: next.lng, meters });
     };
     map.on("moveend", handleMoveEnd);
 
@@ -126,9 +129,10 @@ export function MapHome({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    dataCenterRef.current = center;
+    onCameraDriftRef.current?.(null);
     const current = map.getCenter();
     if (metersBetween({ lat: current.lat, lng: current.lng }, center) < 50) return;
-    lastReportedCenterRef.current = center;
     map.flyTo({ center: [center.lng, center.lat], zoom: 14.4, duration: 900 });
   }, [center.lat, center.lng]);
 
