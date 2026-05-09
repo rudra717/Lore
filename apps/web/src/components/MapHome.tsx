@@ -161,10 +161,13 @@ export function MapHome({
           <span class="lore-marker__dot"></span>
           <span class="lore-marker__label">${escapeHtml(place.name)}</span>
         `;
-        marker = new mapboxgl.Marker({ element: el, anchor: "center" }).addTo(map);
+        marker = new mapboxgl.Marker({ element: el, anchor: "center" })
+          .setLngLat([place.lng, place.lat])
+          .addTo(map);
         markersRef.current[place.id] = marker;
+      } else {
+        marker.setLngLat([place.lng, place.lat]);
       }
-      marker.setLngLat([place.lng, place.lat]);
       const el = marker.getElement();
       const label = el.querySelector(".lore-marker__label");
       if (label) label.textContent = place.name;
