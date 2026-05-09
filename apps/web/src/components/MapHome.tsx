@@ -149,6 +149,7 @@ export function MapHome({
     if (!map) return;
     const seen = new Set<string>();
     for (const place of places) {
+      if (!Number.isFinite(place.lat) || !Number.isFinite(place.lng)) continue;
       seen.add(place.id);
       let marker = markersRef.current[place.id];
       if (!marker) {
@@ -160,13 +161,14 @@ export function MapHome({
           <span class="lore-marker__dot"></span>
           <span class="lore-marker__label">${escapeHtml(place.name)}</span>
         `;
-        el.addEventListener("click", () => onSelect(place));
-        marker = new mapboxgl.Marker({ element: el, anchor: "center" })
-          .setLngLat([place.lng, place.lat])
-          .addTo(map);
+        marker = new mapboxgl.Marker({ element: el, anchor: "center" }).addTo(map);
         markersRef.current[place.id] = marker;
       }
+      marker.setLngLat([place.lng, place.lat]);
       const el = marker.getElement();
+      const label = el.querySelector(".lore-marker__label");
+      if (label) label.textContent = place.name;
+      el.onclick = () => onSelect(place);
       el.classList.toggle("is-active", place.id === activeId);
     }
     for (const id of Object.keys(markersRef.current)) {
